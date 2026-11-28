@@ -1,0 +1,10 @@
+{"added", 1}
+{"enough", 1}
+{"get", 1}
+{"moon", 1}
+{"ok", 1}
+{"outside", 2}
+{"own", 1}
+{"should", 1}
+{"this", 4}
+{"too", 1}

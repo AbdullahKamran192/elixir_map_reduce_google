@@ -1,8 +1,8 @@
 defmodule MasterMapComplete do
   def handle(state, pid, n, files) do
-    IO.puts("Got map task complete from worker #{inspect(pid)}, n is #{n}. next inspect the file")
+    #IO.puts("Got map task complete from worker #{inspect(pid)}, n is #{n}. next inspect the file")
 
-    IO.inspect(files, label: "The received files: ")
+    #IO.inspect(files, label: "The received files: ")
 
     {{:map, n, file}, remaining_busy_workers} = Map.pop(state.busy_workers, pid)
 

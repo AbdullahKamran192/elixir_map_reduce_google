@@ -36,7 +36,7 @@ defmodule WorkerMapTask do
 
         File.write!(
           "intermediate_map/map_intermediate_#{n}_#{reduce_n}_#{formatted_worker_pid}.txt",
-          inspect({reduce_n, {k, v}}, printable_limit: :infinity) <> "\n",
+          inspect({k, v}, printable_limit: :infinity) <> "\n",
           [clear_or_append_file, create_parents: true]
         )
 

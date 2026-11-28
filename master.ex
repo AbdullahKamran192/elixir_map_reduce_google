@@ -20,7 +20,7 @@ defmodule Master do
 
     IO.inspect(indexed_files, label: "INDEXED FILES")
 
-    list_to_nR = for n <- 0..nR - 1, do: n
+    list_to_nR = for n <- 0..(nR - 1), do: n
 
     state = %{
       parent: parent,
@@ -32,7 +32,8 @@ defmodule Master do
       busy_workers: %{},
       monitored_workers: %{},
       idle_workers: [],
-      reduce_n_files: Map.from_keys(list_to_nR, [])
+      reduce_n_files: Map.from_keys(list_to_nR, []),
+      reduce_files: %{}
     }
 
     run(state)
@@ -43,7 +44,7 @@ defmodule Master do
       receive do
         # idle worker handshake
         {:idle, pid} ->
-          MasterIdle.handle(state,pid)
+          MasterIdle.handle(state, pid)
 
         # map worker completes
         {:map, pid, n, files} ->
@@ -59,10 +60,15 @@ defmodule Master do
 
         {:straggled_task, pid, n, file} ->
           MasterStraggler.handle(state, pid, n, file)
-
       end
 
-    # receive
+    IO.inspect(state.idle_workers, label: "IDLE WORKERS BEFORE SCHEDULER: ")
+    #IO.inspect(state.reduce_n_files, label: "REDUCE N FILES BEFORE SCHEDULER: ")
+
+    state = MasterScheduler.assignWork(state)
+
+    IO.inspect(state.reduced_files, label: "THIS IS REDUCED FILES: ")
+
 
     run(state)
   end

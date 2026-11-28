@@ -2,57 +2,62 @@ defmodule WorkerReduceTask do
   def handle(state, n, files) do
     IO.puts("Got reduce task from master")
 
-    # We received multiple files
-
-    read_content =
-      Enum.map(files, fn f ->
-        IO.inspect(f, label: "what is this file? ")
-        {:ok, result} = File.read(f)
-        # IO.inspect(result, label: "THIS WAS READ: ")
-        result
+    # files is a list []
+    all_files_content =
+      Enum.flat_map(files, fn file ->
+          file
+          |> File.stream!()
+          |> Enum.map(fn line ->
+            {:ok, {k, v}} = Code.string_to_quoted(line)
+            {k, v}
+          end)
       end)
 
-    IO.inspect(read_content, label: "Read CONTENT REDUCE: ")
+    IO.inspect(all_files_content, label: "ALL CONTENT READ IN THIS FILE: ")
 
-    # # sort the intermediate output by key. So that all values for a given key are together
+    sorted_content = Enum.sort_by(all_files_content, fn {k, _v} -> k end)
 
-    # sorted_intermediate = Enum.sort(intermediate)
-    # ######################### IO.inspect(sorted_intermediate, label: "THE INTERMEDIATE")
+    reduced_intermediate =
+      Enum.reduce(sorted_content, [], fn {k, v}, acc ->
+        case acc do
+          [] ->
+            [{k, [v]}]
 
-    # # 2. Partition the sorted list into slices consisting of key/value pairs with the same key.
+          [{last_k, last_vs} | rest] when last_k == k ->
+            [{last_k, [v | last_vs]} | rest]
 
-    # reduced_intermediate =
-    #   Enum.reduce(sorted_intermediate, [], fn {k, v}, acc ->
-    #     case acc do
-    #       [] ->
-    #         [{k, [v]}]
+          _ ->
+            [{k, [v]} | acc]
+        end
+      end)
 
-    #       [{last_k, last_vs} | rest] when last_k == k ->
-    #         [{last_k, [v | last_vs]} | rest]
+    final_output =
+      Enum.map(reduced_intermediate, fn {k, v} ->
+        {k, state.reducef.(k, v)}
+      end)
 
-    #       _ ->
-    #         [{k, [v]} | acc]
-    #     end
-    #   end)
+    sorted_output = Enum.sort(final_output)
 
-    # # IO.inspect(reduced_intermediate, label: "reduced intermediates")
+    sorted_output_final = Enum.to_list(sorted_output)
 
-    # final_output =
-    #   Enum.map(reduced_intermediate, fn {k, v} ->
-    #     {k, reducef.(k, v)}
-    #   end)
+    formatted_worker_pid = String.replace(inspect(self()), ["<", ">"], "")
 
-    # # output for the word count reducer
-    # # [{"a", "3"}, {"b", "1"}]
-    # sorted_output = Enum.sort(final_output)
+    # Write the results to an output file
 
-    # # IO.inspect(sorted_output, label: "FINAL OUTPUT")
+    filename = "reduced_files/reduced_file_#{n}_#{formatted_worker_pid}.txt"
 
-    # sorted_output_final = Enum.to_list(sorted_output)
+    File.write!(filename, "", create_parents: true)
 
-    # sorted_output_final
+    Enum.each(sorted_output_final, fn {k, v} ->
+      File.write!(
+        filename,
+        inspect({k, v}, printable_limit: :infinity) <> "\n",
+        [:append]
+      )
+    end)
 
-    # # TODO: add your code here
-    # # Don't forget to return state at the end
+    send(state.master, {:reduce, self(), n, filename})
+
+    state
   end
 end
