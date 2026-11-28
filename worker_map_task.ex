@@ -69,6 +69,10 @@ defmodule WorkerMapTask do
 
 
 
+
+
+    # THIS ISSUE IS FIXED!. the delete case task do -> nil. so it does nothing. Process was already popped.
+
     # ALSO in general, if a task finishes and sents a task complete message to master. the master will pop it from the busy_workers.
     # but if task fails here (instead of sending idle message, which ofcourse will add him back to busy workers), it will send :DOWN message.
     # master will execute pop process from busy_workers again. even though it's already popped.

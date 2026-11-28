@@ -18,6 +18,16 @@ defmodule MasterMapComplete do
           v1 ++ v2
         end)
 
+
+
+        # IMPORTANT POINT
+        # Every task that finishes the file first will check if all mapped files complete ot not.
+        # The final worker to complete the final file, when he checks if all original files are mapped files.
+        # Then the master wakes up all idle_workers and assigns them the new tasks, which will be reduce tasks.
+
+
+
+
         %{
           state
           | mapped_files: Map.put(state.mapped_files, n, file), # Add the split file to mapped_files.
