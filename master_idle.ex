@@ -12,30 +12,15 @@ defmodule MasterIdle do
         }
       end
 
-    if Map.has_key?(state.busy_workers, pid) do
-      # Worker has already been assigned work, ignore.
-      state
-    else
-      remaining_idle_workers = List.delete(state.idle_workers, pid)
 
-      state = %{
+      if Map.has_key?(state.busy_workers, pid) or Enum.member?(state.idle_workers, pid) do
+        # Worker is alreadying inside busy_workers or already in the idle_workers.
         state
-        | idle_workers: remaining_idle_workers
-      }
-
-      map_phase_complete =
-        Enum.all?(state.original_indexed_files, fn {index, file} ->
-          Map.has_key?(state.mapped_files, index)
-        end)
-
-      # Meaning not all indexed_files are completed and put into mapped_files. We still execute the map phase
-      if not map_phase_complete do
-        # MAP PHASE
-        state = MasterIdleMap.handle(state, pid)
       else
-        # REDUCE PHASE
-        state = MasterIdleReduce.handle(state, pid)
+        state = %{
+          state
+          | idle_workers: [pid | state.idle_workers]
+        }
       end
-    end
   end
 end
