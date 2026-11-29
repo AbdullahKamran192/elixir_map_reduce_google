@@ -1,5 +1,5 @@
 defmodule WorkerReduceTask do
-  def handle(state, n, files) do
+  def handle(state, reduce_n, files) do
     IO.puts("Got reduce task from master")
 
     # files is a list []
@@ -42,9 +42,15 @@ defmodule WorkerReduceTask do
 
     formatted_worker_pid = String.replace(inspect(self()), ["<", ">"], "")
 
+    # random_failure_chance = Enum.random(0..3)
+
+    # if random_failure_chance == 0 do
+    #   raise("oops")
+    # end
+
     # Write the results to an output file
 
-    filename = "reduced_files/reduced_file_#{n}_#{formatted_worker_pid}.txt"
+    filename = "reduced_files/reduced_file_#{reduce_n}_#{formatted_worker_pid}.txt"
 
     File.write!(filename, "", create_parents: true)
 
@@ -56,7 +62,7 @@ defmodule WorkerReduceTask do
       )
     end)
 
-    send(state.master, {:reduce, self(), n, filename})
+    send(state.master, {:reduce, self(), reduce_n, filename})
 
     state
   end

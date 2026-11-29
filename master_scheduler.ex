@@ -12,7 +12,7 @@ defmodule MasterScheduler do
       else
         # check if it's map phase or reduce phase.
         map_phase_complete =
-          Enum.all?(state.original_indexed_files, fn {index, file} ->
+          Enum.all?(state.original_indexed_files, fn {index, _file} ->
             Map.has_key?(state.mapped_files, index)
           end)
 
@@ -48,7 +48,8 @@ defmodule MasterScheduler do
             IO.puts("#{r} will receive the intermediate_files_list #{inspect(intermediate_files_list)}")
 
             send(available_worker_pid, {:reduce, r, intermediate_files_list})
-            # REMEMBER TO ADD 5 SECOND TIMER.
+            Process.send_after(self(), {:straggled_task, available_worker_pid, r, intermediate_files_list}, 5000)
+
 
             state = %{
               state

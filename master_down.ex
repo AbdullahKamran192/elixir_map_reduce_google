@@ -17,21 +17,17 @@ defmodule MasterDown do
     state = %{
       state
       | busy_workers: updated_busy_workers,
-      idle_workers: List.delete(state.idle_workers, pid),
-      monitored_workers: Map.delete(state.monitored_workers, pid)
+        idle_workers: List.delete(state.idle_workers, pid),
+        monitored_workers: Map.delete(state.monitored_workers, pid)
     }
 
     case task do
       {:map, index, file} ->
-
         completed = Map.has_key?(state.mapped_files, index)
 
         state =
           if completed do
-            %{
-              state
-              | busy_workers: updated_busy_workers
-            }
+            state
           else
             formatted_worker_pid = String.replace(inspect(pid), ["<", ">"], "")
 
@@ -65,7 +61,7 @@ defmodule MasterDown do
                 %{
                   state
                   | busy_workers: Map.put(state.busy_workers, idle_worker, {:map, index, file}),
-                  idle_workers: remaining_idle_workers
+                    idle_workers: remaining_idle_workers
                 }
               else
                 # No available idle workers. # Only add file back to indexed_files, if it has not already been added by the receive straggler code.
@@ -81,6 +77,59 @@ defmodule MasterDown do
                 end
               end
           end
+
+      {:reduce, reduce_n, files} ->
+        IO.puts("Worker down reduce failure. Assign work to someone else.")
+
+        reduce_completed = Map.has_key?(state.reduced_files, reduce_n)
+
+        state =
+          if reduce_completed do
+            state
+          else
+            formatted_worker_pid = String.replace(inspect(pid), ["<", ">"], "")
+
+            #Delete reduce file belonging to same PID and delete all such files that exist
+
+            {:ok, _removed_file} = File.rm_rf("reduced_files/reduced_file_#{reduce_n}_#{formatted_worker_pid}.txt")
+
+            # Remove the failed process(worker) from the busy_workers
+            state = %{
+              state
+              | busy_workers: updated_busy_workers
+            }
+
+            # Next add the original file back to the reduce_n_files
+            # Try reassigning the work if idle_workers available
+            state =
+              if length(state.idle_workers) > 0 do
+                [idle_worker | remaining_idle_workers] = state.idle_workers
+
+                send(idle_worker, {:reduce, reduce_n, files})
+                Process.send_after(self(), {:straggled_task, idle_worker, reduce_n, files}, 5000)
+
+                %{
+                  state
+                  | busy_workers:
+                      Map.put(state.busy_workers, idle_worker, {:reduce, reduce_n, files}),
+                    idle_workers: remaining_idle_workers
+                }
+              else
+                # No available idle workers. # Only add file back to the reduce_n_files if the straggler has not already added idle worker back.
+                file_exists = Map.has_key?(state.reduce_n_files, reduce_n)
+
+                if not file_exists do
+                  %{
+                    state
+                    | reduce_n_files: Map.put(state.reduce_n_files, reduce_n, files)
+                  }
+                else
+                  state
+                end
+              end
+          end
+
+        state
 
       nil ->
         state

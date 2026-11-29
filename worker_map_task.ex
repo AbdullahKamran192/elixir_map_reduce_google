@@ -49,37 +49,22 @@ defmodule WorkerMapTask do
 
     IO.inspect(files_worked, label: "THESE FILES WRITTEN TO: ")
 
-    # if n == 1 do
+    # random_failure_chance = Enum.random(0..3)
+
+    # if random_failure_chance == 0 do
     #   raise("oops")
     # end
 
-    if n == 1 do
-      Process.sleep(6000)
-    end
+    # if n == 1 do
+    #   Process.sleep(6000)
+    # end
 
-    send(state.master, {:map, self(), n, files_worked})
-
-
-
-
-
-    # What happens if the last worker fails here. All other workers are idle. he sent complete to master
-    # Master puts the file to mapped_file, removes this worker from busy workers and puts him into idle_workers. BUT HE FAILS HERE.
-    # BEFORE SENDING THE IDLE MESSAGE.
+    files = Enum.map(files_worked, fn {reduce_n, [filename]} ->
+      {reduce_n, filename}
+    end)
 
 
-
-
-
-    # THIS ISSUE IS FIXED!. the delete case task do -> nil. so it does nothing. Process was already popped.
-
-    # ALSO in general, if a task finishes and sents a task complete message to master. the master will pop it from the busy_workers.
-    # but if task fails here (instead of sending idle message, which ofcourse will add him back to busy workers), it will send :DOWN message.
-    # master will execute pop process from busy_workers again. even though it's already popped.
-
-
-
-
+    send(state.master, {:map, self(), n, files})
 
     # Should the worker make sure the work was sent back to the master correctly before telling the master it's idle.
     send(state.master, {:idle, self()})

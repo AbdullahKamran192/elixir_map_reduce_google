@@ -12,21 +12,12 @@ defmodule MasterMapComplete do
       if not file_already_completed do
         # This is the first worker to complete the file(split).
 
-        #Append the received files to the reduce_n_files. where the reduce_n keys match up.
-
-        updated_reduce_n_files = Map.merge(state.reduce_n_files, files, fn _k, v1, v2 ->
-          v1 ++ v2
-        end)
-
-
-
-        # IMPORTANT POINT
-        # Every task that finishes the file first will check if all mapped files complete ot not.
-        # The final worker to complete the final file, when he checks if all original files are mapped files.
-        # Then the master wakes up all idle_workers and assigns them the new tasks, which will be reduce tasks.
-
-
-
+        updated_reduce_n_files =
+          Enum.reduce(files, state.reduce_n_files, fn {reduce_n, filename}, acc ->
+            Map.update!(acc, reduce_n, fn filenames ->
+              [filename | filenames]
+            end)
+          end)
 
         %{
           state
@@ -50,7 +41,7 @@ defmodule MasterMapComplete do
     # IO.inspect(state.mapped_files, label: "Mapped files: ")
     # IO.inspect(state.busy_workers, label: "busy_workers updated: ")
 
-    IO.inspect(state.idle_workers, label: "IDLE WORKERS AFTER COMPLETE: ")
+    #IO.inspect(state.idle_workers, label: "IDLE WORKERS AFTER COMPLETE: ")
 
     state
   end

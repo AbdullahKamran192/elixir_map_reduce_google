@@ -33,7 +33,6 @@ defmodule Master do
       monitored_workers: %{},
       idle_workers: [],
       reduce_n_files: Map.from_keys(list_to_nR, []),
-      reduce_files: %{}
     }
 
     run(state)
@@ -62,15 +61,19 @@ defmodule Master do
           MasterStraggler.handle(state, pid, n, file)
       end
 
-    IO.inspect(state.idle_workers, label: "IDLE WORKERS BEFORE SCHEDULER: ")
-    #IO.inspect(state.reduce_n_files, label: "REDUCE N FILES BEFORE SCHEDULER: ")
+    if map_size(state.reduced_files) == state.nR do
+      # All files have been reduced (suggests also that all files have been mapped). Send files back to the caller
+      filenames = Enum.map(0..(state.nR - 1), fn r ->
+        Map.get(state.reduced_files, r)
+      end)
 
-    state = MasterScheduler.assignWork(state)
-
-    IO.inspect(state.reduced_files, label: "THIS IS REDUCED FILES: ")
-
-
-    run(state)
+      send(state.parent, {:done, filenames})
+    else
+      # Map/Reduce work still remains
+      IO.inspect(state.idle_workers, label: "IDLE WORKERS BEFORE SCHEDULER: ")
+      state = MasterScheduler.assignWork(state)
+      run(state)
+    end
   end
 
   # run
