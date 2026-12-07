@@ -1,5 +1,9 @@
 defmodule Worker do
   def init(mapf, reducef, hash, master) do
+
+    File.mkdir_p!("intermediate_map")
+    File.mkdir_p!("reduced_files")
+
     state = %{
       mapf: mapf,
       reducef: reducef,
