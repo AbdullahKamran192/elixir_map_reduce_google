@@ -60,6 +60,8 @@ defmodule Worker do
       Enum.reduce(sorted_output, %{}, fn {k, v}, acc ->
         reduce_n = state.hash.(k, nR)
 
+
+        # If a file hasn't been written to, create a new file to write in, otherwise append to existing file
         clear_or_append_file =
           if Map.has_key?(acc, reduce_n) do
             :append
@@ -67,6 +69,8 @@ defmodule Worker do
             :write
           end
 
+        #Each worker writes keys to intermediate file with this map n, reduce_n value and its own values
+        # to ensure every workers intermediate data is kept seperate, incase worker fails and data needs to be deleted.
         File.write!(
           "intermediate_map/map_intermediate_#{n}_#{reduce_n}_#{formatted_worker_pid}.txt",
           inspect({k, v}, printable_limit: :infinity) <> "\n",
@@ -167,6 +171,8 @@ defmodule Worker do
       )
     end)
 
+
+    # send results back to the master
     send(state.master, {:reduce, self(), reduce_n, filename})
 
     state
